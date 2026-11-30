@@ -13,9 +13,10 @@
 # in the same database and are managed by hand (deploy/README.md, "FROST users").
 #
 # FROST_PUBLIC (00_config.sh) decides whether Cloud Run's IAM gate also sits in
-# front: false keeps --no-allow-unauthenticated (only run.invoker holders reach
-# FROST at all), true deploys --allow-unauthenticated. Keep it false until FROST's
-# default admin/admin, write/write, read/read users have been removed.
+# front: false keeps --no-allow-unauthenticated --invoker-iam-check (only run.invoker
+# holders reach FROST at all), true deploys --allow-unauthenticated --no-invoker-iam-check.
+# Keep it false until FROST's default admin/admin, write/write, read/read users have
+# been removed.
 #
 # Cloud Run reaches Cloud SQL's private IP over Direct VPC egress, and the
 # database itself is private-IP only.
