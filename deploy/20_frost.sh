@@ -181,7 +181,7 @@ echo "== Deploy FROST (pass 1: bring it up) =="
 # post-deploy background thread. With default throttling, Cloud Run cuts CPU once
 # the probe passes and that init freezes, so the schema is never created. Always-
 # allocated CPU lets initialization run to completion.
-# ${INVOKER_FLAG} comes from FROST_PUBLIC
+# ${INVOKER_FLAG} and ${IAM_FLAG} comes from FROST_PUBLIC
 echo "   FROST_PUBLIC=${FROST_PUBLIC} → ${INVOKER_FLAG}"
 gcloud run deploy "${FROST_SERVICE}" \
   --project="${PROJECT_ID}" --region="${REGION}" \

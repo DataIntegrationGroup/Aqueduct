@@ -83,8 +83,8 @@ export DAGSTER_SA="${DAGSTER_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 export FROST_SERVICE="frost-sensorthings"
 # Pinned to match the tested docker-compose.yml.
 export FROST_IMAGE="docker.io/fraunhoferiosb/frost-server:2.6"
-# false: Use this while the writer user is being set up (--no-allow-unauthenticated)
-# true: anyone can reach FROST (--allow-unauthenticated), BasicAuth guards writes
+# false: Use this while the writer user is being set up (--no-allow-unauthenticated --invoker-iam-check)
+# true: anyone can reach FROST (--allow-unauthenticated --no-invoker-iam-check), BasicAuth guards writes
 export FROST_PUBLIC="${FROST_PUBLIC:-false}"
 
 # --- Preflight helpers --------------------------------------------------------
