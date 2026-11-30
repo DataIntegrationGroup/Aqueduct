@@ -50,21 +50,21 @@ if [[ "${FROST_PUBLIC}" == "true" ]]; then
   FROST_URL="$(gcloud run services describe "${FROST_SERVICE}" --project="${PROJECT_ID}" --region="${REGION}" \
      --format='value(status.url)')"
   THINGS="${FROST_URL}/FROST-Server/v1.1/Things"
-  admin_status_code=$(curl -w "%{http_code}" -si -u admin:admin -X POST -H 'Content-Type: application/json' -d '{}' \
+  ADMIN_STATUS_CODE=$(curl -o /dev/null -w "%{http_code}" -si -u admin:admin -X POST -H 'Content-Type: application/json' -d '{}' \
     ${THINGS} | head -1)
-  if [[ "$admin_status_code" -ne 401 ]]; then
+  if [[ ${ADMIN_STATUS_CODE} -ne 401 ]]; then
     echo "ERROR: FROST_PUBLIC is true but default admin user exists in FROST Server, make sure to delete default users"
     exit 1
   fi
-  read_status_code=$(curl -w "%{http_code}" -si -u read:read -X POST -H 'Content-Type: application/json' -d '{}' \
+  READ_STATUS_CODE=$(curl -o /dev/null -w "%{http_code}" -si -u read:read -X POST -H 'Content-Type: application/json' -d '{}' \
     ${THINGS} | head -1)
-  if [[ "$read_status_code" -ne 401 ]]; then
+  if [[ ${READ_STATUS_CODE} -ne 401 ]]; then
     echo "ERROR: FROST_PUBLIC is true but default read user exists in FROST Server, make sure to delete default users"
     exit 1
   fi
-  write_status_code=$(curl -w "%{http_code}" -si -u write:write -X POST -H 'Content-Type: application/json' -d '{}' \
+  WRITE_STATUS_CODE=$(curl -o /dev/null -w "%{http_code}" -si -u write:write -X POST -H 'Content-Type: application/json' -d '{}' \
     ${THINGS} | head -1)
-  if [[ "$write_status_code" -ne 401 ]]; then
+  if [[ ${WRITE_STATUS_CODE} -ne 401 ]]; then
     echo "ERROR: FROST_PUBLIC is true but default write user exists in FROST Server, make sure to delete default users"
     exit 1
   fi
@@ -183,7 +183,7 @@ echo "== Deploy FROST (pass 1: bring it up) =="
 # the probe passes and that init freezes, so the schema is never created. Always-
 # allocated CPU lets initialization run to completion.
 # ${INVOKER_FLAG} and ${IAM_FLAG} comes from FROST_PUBLIC
-echo "   FROST_PUBLIC=${FROST_PUBLIC} → ${INVOKER_FLAG}"
+echo "   FROST_PUBLIC=${FROST_PUBLIC} → ${INVOKER_FLAG} ${IAM_FLAG}"
 gcloud run deploy "${FROST_SERVICE}" \
   --project="${PROJECT_ID}" --region="${REGION}" \
   --image="${FROST_IMAGE}" --port=8080 \
