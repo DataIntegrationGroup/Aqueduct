@@ -85,7 +85,7 @@ export FROST_SERVICE="frost-sensorthings"
 export FROST_IMAGE="docker.io/fraunhoferiosb/frost-server:2.6"
 # false: Use this while the writer user is being set up (--no-allow-unauthenticated --invoker-iam-check)
 # true: anyone can reach FROST (--allow-unauthenticated --no-invoker-iam-check), BasicAuth guards writes
-export FROST_PUBLIC="${FROST_PUBLIC:-false}"
+export FROST_PUBLIC="${FROST_PUBLIC:-true}"
 
 # --- Preflight helpers --------------------------------------------------------
 # require_apis <api>... — fail fast with a clear message if a required Google
