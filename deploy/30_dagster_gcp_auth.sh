@@ -137,12 +137,12 @@ for secret in "${SECRETS_DAGSTER[@]}"; do
 done
 
 # --- FROST invoker ----------------------------------------------------------
-# While FROST_PUBLIC=false, FROST runs --no-allow-unauthenticated (see 20_frost.sh),
-# so the loader reaches it with a Google-signed ID token minted from this same service
-# account. run.invoker is what makes Cloud Run accept that token. Once FROST is public
-# the binding is redundant but harmless. It's kept so flipping back to private never
-# strands the pipeline. Skipped with a WARN rather than failing, so this script stays
-# runnable before 20_frost.sh has ever been applied.
+# While FROST_PUBLIC=false, FROST runs --no-allow-unauthenticated and --invoker-iam-check
+# (see 20_frost.sh), so the loader reaches it with a Google-signed ID token minted from
+# this same service account. run.invoker is what makes Cloud Run accept that token.
+# When FROST_PUBLIC=true the binding is redundant but harmless. It's kept so flipping back
+# to private never strands the pipeline. Skipped with a WARN rather than failing, so this
+# script stays runnable before 20_frost.sh has ever been applied.
 echo "== Grant run.invoker on ${FROST_SERVICE} =="
 if gcloud run services describe "${FROST_SERVICE}" --project="${PROJECT_ID}" \
     --region="${REGION}" --format='value(status.url)' >/dev/null 2>&1; then
