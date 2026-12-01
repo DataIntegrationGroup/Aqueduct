@@ -14,9 +14,9 @@ The ID token comes from ADC (bootstrapped by shared/gcp_auth.py from
 GCP_SERVICE_ACCOUNT_KEY_B64), via a `roles/run.invoker` binding on the same
 service account that already reaches GCS and Secret Manager.
 
-If deployed with public access only, the FROST service implements Basic Auth to
+If deployed with public access, the FROST service implements Basic Auth to
 ensure that writes are only performed with clients that authenticate with a user
-profile that has write permissions, requiring a "Authorization: Basic <auth_string>"
+profile that has write permissions, requiring an "Authorization: Basic <auth_string>"
 header; local 'docker compose' FROST does not have Basic Auth.
 
 Credentials for Basic Auth come from a secret, the name of which is provided
