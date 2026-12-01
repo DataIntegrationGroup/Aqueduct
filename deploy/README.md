@@ -360,7 +360,6 @@ against the ingest and transform assets.
 | **401** on a pipeline write | Wrong or missing BasicAuth login: check `gcp_secret`, that `frost_writer` matches the hash in `"USERS"`, and the writer's roles. |
 | **500** on any request with a login | `pgcrypto` not enabled, or `auth_db_password` not mounted — see the Cloud Run logs. |
 | `curl: option : blank argument` | zsh: `GATE` isn't set in this shell. Re-run the `TOKEN=`/`GATE=` lines. |
-| `FROST_PUBLIC=true` deploy fails on an org policy rejecting `allUsers` | Use `--no-invoker-iam-check` in place of `--allow-unauthenticated` in `20_frost.sh`. |
 | `FrostAuthError: Cannot mint an ID token` | Using user ADC. ID tokens require a service account key. |
 | `DefaultCredentialsError` in the verify script | Key is malformed or revoked — re-mint with `--emit-key`. |
 | Verify script layer 1 passes, 2 or 3 fails | Key is valid but an IAM binding is missing — re-run `30_dagster_gcp_auth.sh`. |

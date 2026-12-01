@@ -3,21 +3,21 @@ Resolves the FROST service root URL and, when that URL is remote, authenticates
 to it with a Google-signed OIDC ID token. Will also authenticate against FROST
 service with Basic Auth with credential received from secret.
 
-Why: production FROST runs on Cloud Run behind IAM, requiring a
-`X-Serverless-Authorization: Bearer <id_token>` header; local `docker compose`
-FROST has no auth. Both go through this loader, so the auth decision derives
-from the resolved host, not a separate mode flag that could drift from the URL:
+Why: If deployed with private access only, production FROST runs on Cloud Run
+behind IAM, requiring a `X-Serverless-Authorization: Bearer <id_token>` header;
+local `docker compose` FROST has no auth. Both go through this loader, so the auth
+decision derives from the resolved host, not a separate mode flag that could drift
+from the URL:
 **localhost gets no auth, anything else gets a token and must perform basic auth.**
 
 The ID token comes from ADC (bootstrapped by shared/gcp_auth.py from
 GCP_SERVICE_ACCOUNT_KEY_B64), via a `roles/run.invoker` binding on the same
 service account that already reaches GCS and Secret Manager.
 
-In addition to authentication against Cloud Run, the FROST service implements
-Basic Auth to ensure that writes are only performed with clients that
-authenticate with a user profile that has write permissions. This requires an
-"Authorization: Basic <auth_string>" header; local 'docker compose' FROST does
-not have Basic Auth.
+If deployed with public access, the FROST service implements Basic Auth to
+ensure that writes are only performed with clients that authenticate with a user
+profile that has write permissions, requiring an "Authorization: Basic <auth_string>"
+header; local 'docker compose' FROST does not have Basic Auth.
 
 Credentials for Basic Auth come from a secret, the name of which is provided
 in `.dlt/config.toml`, consisting of a username and password. If no secret is

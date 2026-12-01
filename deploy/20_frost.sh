@@ -13,9 +13,10 @@
 # in the same database and are managed by hand (deploy/README.md, "FROST users").
 #
 # FROST_PUBLIC (00_config.sh) decides whether Cloud Run's IAM gate also sits in
-# front: false keeps --no-allow-unauthenticated (only run.invoker holders reach
-# FROST at all), true deploys --allow-unauthenticated. Keep it false until FROST's
-# default admin/admin, write/write, read/read users have been removed.
+# front: false keeps --no-allow-unauthenticated --invoker-iam-check (only run.invoker
+# holders reach FROST at all), true deploys --allow-unauthenticated --no-invoker-iam-check.
+# Keep it false until FROST's default admin/admin, write/write, read/read users have
+# been removed.
 #
 # Cloud Run reaches Cloud SQL's private IP over Direct VPC egress, and the
 # database itself is private-IP only.
@@ -30,8 +31,14 @@ source "$(dirname "${BASH_SOURCE[0]}")/00_config.sh"
 require_apis run.googleapis.com secretmanager.googleapis.com
 
 case "${FROST_PUBLIC}" in
-  true)  INVOKER_FLAG="--allow-unauthenticated" ;;
-  false) INVOKER_FLAG="--no-allow-unauthenticated" ;;
+  true)
+    INVOKER_FLAG="--allow-unauthenticated"
+    IAM_FLAG="--no-invoker-iam-check"
+    ;;
+  false)
+    INVOKER_FLAG="--no-allow-unauthenticated"
+    IAM_FLAG="--invoker-iam-check"
+    ;;
   *) echo "ERROR: FROST_PUBLIC must be 'true' or 'false', got '${FROST_PUBLIC}'." >&2; exit 2 ;;
 esac
 
@@ -43,21 +50,21 @@ if [[ "${FROST_PUBLIC}" == "true" ]]; then
   FROST_URL="$(gcloud run services describe "${FROST_SERVICE}" --project="${PROJECT_ID}" --region="${REGION}" \
      --format='value(status.url)')"
   THINGS="${FROST_URL}/FROST-Server/v1.1/Things"
-  admin_status_code=$(curl -w "%{http_code}" -si -u admin:admin -X POST -H 'Content-Type: application/json' -d '{}' \
+  ADMIN_STATUS_CODE=$(curl -o /dev/null -w "%{http_code}" -si -u admin:admin -X POST -H 'Content-Type: application/json' -d '{}' \
     ${THINGS} | head -1)
-  if [[ "$admin_status_code" -ne 401 ]]; then
+  if [[ ${ADMIN_STATUS_CODE} -ne 401 ]]; then
     echo "ERROR: FROST_PUBLIC is true but default admin user exists in FROST Server, make sure to delete default users"
     exit 1
   fi
-  read_status_code=$(curl -w "%{http_code}" -si -u read:read -X POST -H 'Content-Type: application/json' -d '{}' \
+  READ_STATUS_CODE=$(curl -o /dev/null -w "%{http_code}" -si -u read:read -X POST -H 'Content-Type: application/json' -d '{}' \
     ${THINGS} | head -1)
-  if [[ "$read_status_code" -ne 401 ]]; then
+  if [[ ${READ_STATUS_CODE} -ne 401 ]]; then
     echo "ERROR: FROST_PUBLIC is true but default read user exists in FROST Server, make sure to delete default users"
     exit 1
   fi
-  write_status_code=$(curl -w "%{http_code}" -si -u write:write -X POST -H 'Content-Type: application/json' -d '{}' \
+  WRITE_STATUS_CODE=$(curl -o /dev/null -w "%{http_code}" -si -u write:write -X POST -H 'Content-Type: application/json' -d '{}' \
     ${THINGS} | head -1)
-  if [[ "$write_status_code" -ne 401 ]]; then
+  if [[ ${WRITE_STATUS_CODE} -ne 401 ]]; then
     echo "ERROR: FROST_PUBLIC is true but default write user exists in FROST Server, make sure to delete default users"
     exit 1
   fi
@@ -175,12 +182,12 @@ echo "== Deploy FROST (pass 1: bring it up) =="
 # post-deploy background thread. With default throttling, Cloud Run cuts CPU once
 # the probe passes and that init freezes, so the schema is never created. Always-
 # allocated CPU lets initialization run to completion.
-# ${INVOKER_FLAG} comes from FROST_PUBLIC
-echo "   FROST_PUBLIC=${FROST_PUBLIC} → ${INVOKER_FLAG}"
+# ${INVOKER_FLAG} and ${IAM_FLAG} comes from FROST_PUBLIC
+echo "   FROST_PUBLIC=${FROST_PUBLIC} → ${INVOKER_FLAG} ${IAM_FLAG}"
 gcloud run deploy "${FROST_SERVICE}" \
   --project="${PROJECT_ID}" --region="${REGION}" \
   --image="${FROST_IMAGE}" --port=8080 \
-  --ingress=all "${INVOKER_FLAG}" \
+  --ingress=all "${INVOKER_FLAG}" "${IAM_FLAG}" \
   --network="${VPC_NAME}" --subnet="${SUBNET}" --vpc-egress=private-ranges-only \
   --min-instances=1 --max-instances=1 --memory=1Gi --cpu=1 --timeout=300 \
   --no-cpu-throttling \
