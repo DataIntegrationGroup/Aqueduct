@@ -1,3 +1,8 @@
+"""
+dlt source for PVACD Manual meter manager data — locations and
+readings fetched from a REST API service, written to GCS.
+"""
+
 import logging
 import time
 from collections.abc import Iterator
@@ -141,6 +146,8 @@ def pvacd_manual_source(
     initial_start_date: str = dlt.config.value,
     _stats: dict | None = None,
 ) -> Any:
+    """dlt source: computes start_ts from initial_start_date and returns the
+    pvacd_manual_readings resource (which fetches locations itself)."""
     start_timestamp = int(
         datetime.strptime(initial_start_date, "%Y-%m-%d").replace(tzinfo=UTC).timestamp()
     )
@@ -159,6 +166,13 @@ def pvacd_manual_readings(
     start_ts: int,
     _stats: dict | None = None,
 ) -> Iterator[dict]:
+    """Per-location incremental cursor via dlt.current.resource_state() — same
+    pattern as hydrovu_readings. Each station has its own cursor; a failed
+    station retries from the same point next run rather than being skipped
+    permanently.
+
+    First run fetches from start_ts (initial_start_date); later runs fetch
+    only what's newer than each station's cursor."""
     cursors: dict[str, int] = dlt.current.resource_state().setdefault("location_cursors", {})
     locations, err = _fetch_locations(client)
     if locations is None:
