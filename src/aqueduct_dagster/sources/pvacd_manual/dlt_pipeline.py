@@ -1,6 +1,7 @@
 """
 dlt source for PVACD Manual meter manager data — locations and
 readings fetched from a REST API service, written to GCS.
+TODO need to work out how to handle bearer auth token
 """
 
 import logging
@@ -195,7 +196,7 @@ def pvacd_manual_readings(
             logger.info(
                 "Fetching readings for location %s (%s) from Unix timestamp %s",
                 loc_id,
-                location["location_name"],
+                location["name"],
                 loc_start,
             )
             data, err = _fetch_readings_for_location(client, loc_id, loc_start)
@@ -203,14 +204,14 @@ def pvacd_manual_readings(
                 logger.warning(
                     "Location %s (%s) failed: %s — cursor not advanced, will retry next run",
                     loc_id,
-                    location["location_name"],
+                    location["name"],
                     err,
                 )
                 errored += 1
                 failed_ids.append(loc_id)
                 continue
             if data is None:
-                logger.warning("Location %s (%s): no data (404)", loc_id, location["location_name"])
+                logger.warning("Location %s (%s): no data (404)", loc_id, location["name"])
                 no_data += 1
                 continue
             fetched += 1
@@ -225,7 +226,7 @@ def pvacd_manual_readings(
                 yield {
                     "reading_id": f"{loc_id}_{timestamp}",
                     "location_id": loc_id,
-                    "location_name": location["location_name"],
+                    "location_name": location["name"],
                     "latitude": location["latitude"],
                     "longitude": location["longitude"],
                     "timestamp": timestamp,
