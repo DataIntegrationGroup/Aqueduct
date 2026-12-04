@@ -6,6 +6,7 @@ TODO need to work out how to handle bearer auth token
 """
 
 from datetime import UTC, datetime
+from unittest.mock import MagicMock, patch
 
 import pytest
 from httpx import Client, HTTPStatusError, Request, Response
@@ -13,6 +14,7 @@ from httpx import Client, HTTPStatusError, Request, Response
 from aqueduct_dagster.sources.pvacd_manual.dlt_pipeline import (
     _fetch_locations,
     _fetch_readings_for_location,
+    pvacd_manual_readings,
 )
 from tests.conftest import client_with_responses_unauthenticated as _client_with_responses_base
 
@@ -84,7 +86,7 @@ class TestFetchReadings:
         timestamp = int(
             datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
         )
-        result, err = _fetch_readings_for_location(client, loc_id="25391", start_time=timestamp)
+        result, err = _fetch_readings_for_location(client, loc_id=2603, start_time=timestamp)
         assert result == READING_RESPONSE
 
     def test_hits_correct_endpoint(self):
@@ -92,8 +94,8 @@ class TestFetchReadings:
         start_time = int(
             datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
         )
-        _fetch_readings_for_location(client, loc_id="25391", start_time=start_time)
-        assert calls[0].url.path == "/aqueduct/wells/25391/measurements"
+        _fetch_readings_for_location(client, loc_id=2603, start_time=start_time)
+        assert calls[0].url.path == "/aqueduct/wells/2603/measurements"
         assert calls[0].url.params["start_timestamp"] == str(start_time)
 
     def test_endtime_hits_correct_endpoint(self):
@@ -104,10 +106,8 @@ class TestFetchReadings:
         end_time = int(
             datetime.fromisoformat("2025-02-01T17:50:24").replace(tzinfo=UTC).timestamp()
         )
-        _fetch_readings_for_location(
-            client, loc_id="25391", start_time=start_time, end_time=end_time
-        )
-        assert calls[0].url.path == "/aqueduct/wells/25391/measurements"
+        _fetch_readings_for_location(client, loc_id=2603, start_time=start_time, end_time=end_time)
+        assert calls[0].url.path == "/aqueduct/wells/2603/measurements"
         assert calls[0].url.params["start_timestamp"] == str(start_time)
         assert calls[0].url.params["end_timestamp"] == str(end_time)
 
@@ -116,7 +116,7 @@ class TestFetchReadings:
         start_time = int(
             datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
         )
-        data, err = _fetch_readings_for_location(client, loc_id="25391", start_time=start_time)
+        data, err = _fetch_readings_for_location(client, loc_id=2603, start_time=start_time)
         assert data is None
         assert err is None
 
@@ -125,7 +125,7 @@ class TestFetchReadings:
         start_time = int(
             datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
         )
-        data, err = _fetch_readings_for_location(client, loc_id="25391", start_time=start_time)
+        data, err = _fetch_readings_for_location(client, loc_id=2603, start_time=start_time)
         assert data is None
         assert err is not None
         assert "500" in err
@@ -135,7 +135,7 @@ class TestFetchReadings:
         start_time = int(
             datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
         )
-        data, err = _fetch_readings_for_location(client, loc_id="25391", start_time=start_time)
+        data, err = _fetch_readings_for_location(client, loc_id=2603, start_time=start_time)
         assert data is None
         assert err is not None
         assert "503" in err
@@ -146,5 +146,125 @@ class TestFetchReadings:
             datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
         )
         with pytest.raises(HTTPStatusError) as exc_info:
-            _fetch_readings_for_location(client, loc_id="25391", start_time=start_time)
+            _fetch_readings_for_location(client, loc_id=2603, start_time=start_time)
         assert exc_info.value.response.status_code == 403
+
+
+# -- pvacd_manual_readings --
+
+PVACD_MANUAL_RESULTS = {
+    "reading_id": f"{2603}_{
+        int(datetime.fromisoformat('2025-01-31T17:50:24').replace(tzinfo=UTC).timestamp())
+    }",
+    "location_id": 2603,
+    "location_name": "Harrison Monitor Well #10",
+    "well_depth": 800.0,
+    "latitude": 33.92219444444444,
+    "longitude": -104.80441666666667,
+    "timestamp": int(datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()),
+    "measurement": 621.36,
+}
+
+DUMMY_CLIENT = MagicMock(spec=Client)
+
+
+class TestPvacdManualReadings:
+    @patch("dlt.current.resource_state", return_value={"location_cursors": {}})
+    @patch("aqueduct_dagster.sources.pvacd_manual.dlt_pipeline._fetch_readings_for_location")
+    def test_returns_pvacd_manual_readings(self, mock_fetch_readings, mock_state):
+        mock_fetch_readings.return_value = (READING_RESPONSE, None)
+        start_ts = int(
+            datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
+        )
+        results = list(
+            pvacd_manual_readings(
+                client=DUMMY_CLIENT, locations=LOCATION_RESPONSE, start_ts=start_ts
+            )
+        )
+        assert mock_fetch_readings.called
+        assert mock_fetch_readings.call_args.args.__contains__(2603)
+        assert mock_fetch_readings.call_args.args.__contains__(start_ts)
+        assert results[0] == PVACD_MANUAL_RESULTS
+
+    @patch("dlt.current.resource_state", return_value={"location_cursors": {}})
+    @patch("aqueduct_dagster.sources.pvacd_manual.dlt_pipeline._fetch_readings_for_location")
+    def test_real_error_increments_errored_count(self, mock_fetch_readings, mock_state):
+        mock_fetch_readings.return_value = (None, "HTTP 500")
+        stats: dict = {}
+        start_ts = int(
+            datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
+        )
+        list(
+            pvacd_manual_readings(
+                client=DUMMY_CLIENT, locations=LOCATION_RESPONSE, start_ts=start_ts, _stats=stats
+            )
+        )
+        assert stats["locations_errored"] == 1
+
+    @patch("dlt.current.resource_state", return_value={"location_cursors": {}})
+    @patch("aqueduct_dagster.sources.pvacd_manual.dlt_pipeline._fetch_readings_for_location")
+    def test_404_does_not_increments_errored_count(self, mock_fetch_readings, mock_state):
+        mock_fetch_readings.return_value = (None, None)
+        stats: dict = {}
+        start_ts = int(
+            datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
+        )
+        list(
+            pvacd_manual_readings(
+                client=DUMMY_CLIENT, locations=LOCATION_RESPONSE, start_ts=start_ts, _stats=stats
+            )
+        )
+        assert stats["locations_errored"] == 0
+        assert stats["locations_no_data"] == 1
+        assert stats["failed_location_ids"] == []
+
+    @patch("dlt.current.resource_state", return_value={"location_cursors": {}})
+    @patch("aqueduct_dagster.sources.pvacd_manual.dlt_pipeline._fetch_readings_for_location")
+    def test_error_does_not_advance_cursor(self, mock_fetch_readings, mock_state):
+        mock_fetch_readings.return_value = (None, "HTTP 500")
+        start_ts = int(
+            datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
+        )
+        state: dict = {"location_cursors": {"2603": start_ts}}
+        with patch("dlt.current.resource_state", return_value=state):
+            list(
+                pvacd_manual_readings(
+                    client=DUMMY_CLIENT, locations=LOCATION_RESPONSE, start_ts=start_ts
+                )
+            )
+        assert state["location_cursors"] == {"2603": start_ts}
+
+    @patch("dlt.current.resource_state", return_value={"location_cursors": {}})
+    @patch("aqueduct_dagster.sources.pvacd_manual.dlt_pipeline._fetch_readings_for_location")
+    def test_partial_failure_stats(self, mock_fetch_readings, mock_state):
+        locations = [
+            {
+                "id": 2603,
+                "name": "Harrison Monitor Well #10",
+                "total_depth": 800.0,
+                "location_name": None,
+                "latitude": 33.92219444444444,
+                "longitude": -104.80441666666667,
+            },
+            {
+                "id": 2604,
+                "name": "Harrison Monitor Well #10",
+                "total_depth": 800.0,
+                "location_name": None,
+                "latitude": 33.92219444444444,
+                "longitude": -104.80441666666667,
+            },
+        ]
+        mock_fetch_readings.side_effect = [(READING_RESPONSE, None), (None, "HTTP 500")]
+        stats: dict = {}
+        start_ts = int(
+            datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
+        )
+        list(
+            pvacd_manual_readings(
+                client=DUMMY_CLIENT, locations=locations, start_ts=start_ts, _stats=stats
+            )
+        )
+        assert stats["locations_fetched"] == 1
+        assert stats["locations_errored"] == 1
+        assert stats["failed_location_ids"] == [2604]

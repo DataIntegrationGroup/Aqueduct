@@ -76,7 +76,7 @@ def _fetch_locations(client: Client) -> tuple[list[dict] | None, str | None]:
 
 
 def _fetch_readings_for_location(
-    client: Client, loc_id: str, start_time: int, end_time: int | None = None
+    client: Client, loc_id: int, start_time: int, end_time: int | None = None
 ) -> tuple[list[dict] | None, str | None]:
     """
     Fetch a list of readings for the given location id from the source
@@ -152,18 +152,43 @@ def pvacd_manual_source(
     start_timestamp = int(
         datetime.strptime(initial_start_date, "%Y-%m-%d").replace(tzinfo=UTC).timestamp()
     )
-    return pvacd_manual_readings(
-        client=build_unauthenticated_client(
-            api_base_url, timeout=Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
-        ),
-        start_ts=start_timestamp,
-        _stats=_stats,
+    client = build_unauthenticated_client(
+        api_base_url, timeout=Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
     )
+    locations, err = _fetch_locations(client)
+    if locations is None:
+        logger.error("No locations found")
+        client.close()
+        return None
+    if err is not None:
+        logger.error("Error fetching locations %s", err)
+        client.close()
+        return None
+    return (
+        pvacd_manual_locations(locations=locations),
+        pvacd_manual_readings(
+            client=client, locations=locations, start_ts=start_timestamp, _stats=_stats
+        ),
+    )
+
+
+@dlt.resource(name="pvacd_manual_locations", write_disposition="replace")
+def pvacd_manual_locations(locations: list[dict]) -> Iterator[dict]:
+    for location in locations:
+        yield {
+            "id": location["id"],
+            "name": location["name"],
+            "description": "Location of well where measurements are made",
+            "well_depth": location["total_depth"],
+            "latitude": location["latitude"],
+            "longitude": location["longitude"],
+        }
 
 
 @dlt.resource(name="pvacd_manual_readings", write_disposition="append", primary_key="reading_id")
 def pvacd_manual_readings(
     client: Client,
+    locations: list[dict],
     start_ts: int,
     _stats: dict | None = None,
 ) -> Iterator[dict]:
@@ -175,15 +200,6 @@ def pvacd_manual_readings(
     First run fetches from start_ts (initial_start_date); later runs fetch
     only what's newer than each station's cursor."""
     cursors: dict[str, int] = dlt.current.resource_state().setdefault("location_cursors", {})
-    locations, err = _fetch_locations(client)
-    if locations is None:
-        logger.error("No locations found")
-        client.close()
-        return
-    if err is not None:
-        logger.error("Error fetching locations %s", err)
-        client.close()
-        return
     try:
         fetched = 0
         no_data = 0
@@ -227,6 +243,7 @@ def pvacd_manual_readings(
                     "reading_id": f"{loc_id}_{timestamp}",
                     "location_id": loc_id,
                     "location_name": location["name"],
+                    "well_depth": location["total_depth"],
                     "latitude": location["latitude"],
                     "longitude": location["longitude"],
                     "timestamp": timestamp,
