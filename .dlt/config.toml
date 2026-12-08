@@ -21,6 +21,7 @@ location_ids = [
 [sources.pvacd_manual]
 api_base_url = "https://metermanager.pvacd.com/api/v1/"
 initial_start_time = "2026-05-01"
+gcp_secret = "pvacd_metermanager"
 
 [sources.bernco_hydrovu]
 api_base_url       = "https://www.hydrovu.com/public-api/v1"

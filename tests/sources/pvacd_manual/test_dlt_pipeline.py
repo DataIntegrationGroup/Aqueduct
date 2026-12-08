@@ -2,7 +2,6 @@
 Unit tests for sources/pvacd_manual/dlt_pipeline.py's fetch helpers and
 pvacd_manual_readings resource. No real API calls — httpx.MockTransport
 simulates responses.
-TODO need to work out how to handle bearer auth token
 """
 
 from datetime import UTC, datetime

@@ -1,7 +1,6 @@
 """
 dlt source for PVACD Manual meter manager data — locations and
 readings fetched from a REST API service, written to GCS.
-TODO need to work out how to handle bearer auth token
 """
 
 import logging
@@ -15,7 +14,7 @@ from httpx import Client, Response, Timeout
 
 from aqueduct_dagster.shared.http import DEFAULT_MAX_RETRIES as _MAX_RETRIES
 from aqueduct_dagster.shared.http import TRANSIENT_HTTP_ERRORS as _TRANSIENT_ERRORS
-from aqueduct_dagster.shared.http import build_unauthenticated_client, retry_transient
+from aqueduct_dagster.shared.http import TokenManager, build_authenticated_client, retry_transient
 from aqueduct_dagster.shared.pipeline import build_source_pipeline
 
 logger = logging.getLogger(__name__)
@@ -145,6 +144,7 @@ def _fetch_readings_for_location(
 def pvacd_manual_source(
     api_base_url: str = dlt.config.value,
     initial_start_date: str = dlt.config.value,
+    gcp_secret: str = dlt.config.value,
     _stats: dict | None = None,
 ) -> Any:
     """dlt source: computes start_ts from initial_start_date and returns the
@@ -152,8 +152,10 @@ def pvacd_manual_source(
     start_timestamp = int(
         datetime.strptime(initial_start_date, "%Y-%m-%d").replace(tzinfo=UTC).timestamp()
     )
-    client = build_unauthenticated_client(
-        api_base_url, timeout=Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
+    client = build_authenticated_client(
+        base_url=api_base_url,
+        tm=TokenManager(token_url="", client_id="", client_secret=gcp_secret),
+        timeout=Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0),
     )
     locations, err = _fetch_locations(client)
     if locations is None:
