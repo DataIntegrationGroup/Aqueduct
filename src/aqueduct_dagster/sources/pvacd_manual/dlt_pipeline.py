@@ -12,9 +12,10 @@ from typing import Any
 import dlt
 from httpx import Client, Response, Timeout
 
+from aqueduct_dagster.shared.gcp_auth import fetch_secret
 from aqueduct_dagster.shared.http import DEFAULT_MAX_RETRIES as _MAX_RETRIES
 from aqueduct_dagster.shared.http import TRANSIENT_HTTP_ERRORS as _TRANSIENT_ERRORS
-from aqueduct_dagster.shared.http import TokenManager, build_authenticated_client, retry_transient
+from aqueduct_dagster.shared.http import build_unauthenticated_client, retry_transient
 from aqueduct_dagster.shared.pipeline import build_source_pipeline
 
 logger = logging.getLogger(__name__)
@@ -152,11 +153,11 @@ def pvacd_manual_source(
     start_timestamp = int(
         datetime.strptime(initial_start_date, "%Y-%m-%d").replace(tzinfo=UTC).timestamp()
     )
-    client = build_authenticated_client(
+    client = build_unauthenticated_client(
         base_url=api_base_url,
-        tm=TokenManager(token_url="", client_id="", client_secret=gcp_secret),
         timeout=Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0),
     )
+    client.headers["Authorization"] = f"Bearer {fetch_secret(gcp_secret)}"
     locations, err = _fetch_locations(client)
     if locations is None:
         logger.error("No locations found")
@@ -235,9 +236,18 @@ def pvacd_manual_readings(
             fetched += 1
             max_timestamp = loc_start
             for measurement in data:
-                timestamp = int(
-                    datetime.fromisoformat(measurement["timestamp"]).replace(tzinfo=UTC).timestamp()
-                )
+                try:
+                    timestamp = int(
+                        datetime.fromisoformat(measurement["timestamp"])
+                        .replace(tzinfo=UTC)
+                        .timestamp()
+                    )
+                except ValueError as err:
+                    logger.warning(
+                        f"Error {err} in parsing timestamp {measurement['timestamp']}, skipping row"
+                    )
+                    errored += 1
+                    continue
                 if timestamp > max_timestamp:
                     max_timestamp = timestamp
                 rows_yielded += 1
