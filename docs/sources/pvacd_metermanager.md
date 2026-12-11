@@ -1,6 +1,6 @@
 # Source Mapping: PVACD Meter Manager
 
-**Source key:** `pvacd_metermanager`
+**Source key:** `pvacd_manual`
 **Agency code:** `PVACD`
 **Response format:** `json`
 **Source timezone:** `UTC`

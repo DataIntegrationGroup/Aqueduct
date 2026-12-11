@@ -132,7 +132,7 @@ def _fetch_readings_for_location(
             )
             time.sleep(delay)
             continue
-        if resp.status_code >= 500:
+        if resp.status_code >= 300:
             logger.warning("Location %s: HTTP %s — skipping", loc_id, resp.status_code)
             return None, f"HTTP {resp.status_code}"
         resp.raise_for_status()
@@ -157,14 +157,14 @@ def pvacd_manual_source(
         base_url=api_base_url,
         timeout=Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0),
     )
-    client.headers["Authorization"] = f"Bearer {fetch_secret(gcp_secret)}"
+    client.headers["Authorization"] = f"Bearer {fetch_secret(gcp_secret).strip()}"
     locations, err = _fetch_locations(client)
-    if locations is None:
-        logger.error("No locations found")
-        client.close()
-        return None
     if err is not None:
         logger.error("Error fetching locations %s", err)
+        client.close()
+        raise RuntimeError("PVACD locations fetch failed: %s", err)
+    if locations is None:
+        logger.error("No locations found")
         client.close()
         return None
     return (
@@ -242,17 +242,22 @@ def pvacd_manual_readings(
                         .replace(tzinfo=UTC)
                         .timestamp()
                     )
-                except ValueError as err:
+                except (ValueError, TypeError, KeyError) as err:
                     logger.warning(
-                        f"Error {err} in parsing timestamp {measurement['timestamp']}, skipping row"
+                        "Location %s, Measurement %s: %s in parsing timestamp %s — skipping",
+                        loc_id,
+                        measurement["id"],
+                        err,
+                        measurement["timestamp"],
                     )
                     errored += 1
+                    failed_ids.append(loc_id)
                     continue
                 if timestamp > max_timestamp:
                     max_timestamp = timestamp
                 rows_yielded += 1
                 yield {
-                    "reading_id": f"{loc_id}_{timestamp}",
+                    "reading_id": f"{loc_id}_{measurement['id']}_{timestamp}",
                     "location_id": loc_id,
                     "location_name": location["name"],
                     "well_depth": location["total_depth"],

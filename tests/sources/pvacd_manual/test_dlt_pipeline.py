@@ -139,20 +139,21 @@ class TestFetchReadings:
         assert err is not None
         assert "503" in err
 
-    def test_raises_on_unexpected_4xx(self):
+    def test_returns_error_on_unexpected_4xx(self):
         client, _ = _client_with_responses([Response(403)])
         start_time = int(
             datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
         )
-        with pytest.raises(HTTPStatusError) as exc_info:
-            _fetch_readings_for_location(client, loc_id=2603, start_time=start_time)
-        assert exc_info.value.response.status_code == 403
+        data, err = _fetch_readings_for_location(client, loc_id=2603, start_time=start_time)
+        assert data is None
+        assert err is not None
+        assert "403" in err
 
 
 # -- pvacd_manual_readings --
 
 PVACD_MANUAL_RESULTS = {
-    "reading_id": f"{2603}_{
+    "reading_id": f"{2603}_{25391}_{
         int(datetime.fromisoformat('2025-01-31T17:50:24').replace(tzinfo=UTC).timestamp())
     }",
     "location_id": 2603,

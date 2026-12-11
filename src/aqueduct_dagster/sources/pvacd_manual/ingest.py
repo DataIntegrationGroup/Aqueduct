@@ -49,6 +49,7 @@ def raw_pvacd_manual_readings(context: AssetExecutionContext) -> MaterializeResu
         )
     return MaterializeResult(
         metadata={
+            "rows_yielded": MetadataValue.text(stats.get("rows_yielded", 0)),
             "pipeline_name": MetadataValue.text(pipeline.pipeline_name),
             "dataset_name": MetadataValue.text(pipeline.dataset_name),
             "locations_fetched": MetadataValue.int(fetched),
