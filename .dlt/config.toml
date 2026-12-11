@@ -18,6 +18,11 @@ location_ids = [
     6505900885147648,  # Orchard Park Level Troll
 ]
 
+[sources.pvacd_manual]
+api_base_url = "https://metermanager.pvacd.com/api/v1/"
+initial_start_date = "2026-05-01"
+gcp_secret = "pvacd_metermanager"
+
 [sources.bernco_hydrovu]
 api_base_url       = "https://www.hydrovu.com/public-api/v1"
 token_url          = "https://hydrovu.com/public-api/oauth/token"
