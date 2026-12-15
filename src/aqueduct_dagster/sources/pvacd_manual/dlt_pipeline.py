@@ -146,6 +146,7 @@ def pvacd_manual_source(
     api_base_url: str = dlt.config.value,
     initial_start_date: str = dlt.config.value,
     gcp_secret: str = dlt.config.value,
+    location_ids: list[int] = dlt.config.value,
     _stats: dict | None = None,
 ) -> Any:
     """dlt source: computes start_ts from initial_start_date and returns the
@@ -170,7 +171,11 @@ def pvacd_manual_source(
     return (
         pvacd_manual_locations(locations=locations),
         pvacd_manual_readings(
-            client=client, locations=locations, start_ts=start_timestamp, _stats=_stats
+            client=client,
+            locations=locations,
+            start_ts=start_timestamp,
+            location_ids=location_ids,
+            _stats=_stats,
         ),
     )
 
@@ -193,6 +198,7 @@ def pvacd_manual_readings(
     client: Client,
     locations: list[dict],
     start_ts: int,
+    location_ids: list[int],
     _stats: dict | None = None,
 ) -> Iterator[dict]:
     """Per-location incremental cursor via dlt.current.resource_state() — same
@@ -205,12 +211,17 @@ def pvacd_manual_readings(
     cursors: dict[str, int] = dlt.current.resource_state().setdefault("location_cursors", {})
     try:
         fetched = 0
+        skipped = 0
         no_data = 0
         errored = 0
         failed_ids: list[int] = []
         rows_yielded = 0
         for location in locations:
             loc_id = location["id"]
+            # if location not in list of valid location ids, skip location
+            if loc_id not in location_ids:
+                skipped += 1
+                continue
             loc_start = max(cursors.get(str(loc_id), 0), start_ts)
             logger.info(
                 "Fetching readings for location %s (%s) from Unix timestamp %s",
@@ -277,6 +288,7 @@ def pvacd_manual_readings(
         if _stats is not None:
             _stats["rows_yielded"] = rows_yielded
             _stats["locations_fetched"] = fetched
+            _stats["locations_skipped"] = skipped
             _stats["locations_no_data"] = no_data
             _stats["locations_errored"] = errored
             _stats["failed_location_ids"] = failed_ids

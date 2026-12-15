@@ -178,7 +178,10 @@ class TestPvacdManualReadings:
         )
         results = list(
             pvacd_manual_readings(
-                client=DUMMY_CLIENT, locations=LOCATION_RESPONSE, start_ts=start_ts
+                client=DUMMY_CLIENT,
+                locations=LOCATION_RESPONSE,
+                start_ts=start_ts,
+                location_ids=[2603],
             )
         )
         assert mock_fetch_readings.called
@@ -196,7 +199,11 @@ class TestPvacdManualReadings:
         )
         list(
             pvacd_manual_readings(
-                client=DUMMY_CLIENT, locations=LOCATION_RESPONSE, start_ts=start_ts, _stats=stats
+                client=DUMMY_CLIENT,
+                locations=LOCATION_RESPONSE,
+                start_ts=start_ts,
+                _stats=stats,
+                location_ids=[2603],
             )
         )
         assert stats["locations_errored"] == 1
@@ -211,7 +218,11 @@ class TestPvacdManualReadings:
         )
         list(
             pvacd_manual_readings(
-                client=DUMMY_CLIENT, locations=LOCATION_RESPONSE, start_ts=start_ts, _stats=stats
+                client=DUMMY_CLIENT,
+                locations=LOCATION_RESPONSE,
+                start_ts=start_ts,
+                _stats=stats,
+                location_ids=[2603],
             )
         )
         assert stats["locations_errored"] == 0
@@ -229,7 +240,10 @@ class TestPvacdManualReadings:
         with patch("dlt.current.resource_state", return_value=state):
             list(
                 pvacd_manual_readings(
-                    client=DUMMY_CLIENT, locations=LOCATION_RESPONSE, start_ts=start_ts
+                    client=DUMMY_CLIENT,
+                    locations=LOCATION_RESPONSE,
+                    start_ts=start_ts,
+                    location_ids=[2603],
                 )
             )
         assert state["location_cursors"] == {"2603": start_ts}
@@ -262,7 +276,11 @@ class TestPvacdManualReadings:
         )
         list(
             pvacd_manual_readings(
-                client=DUMMY_CLIENT, locations=locations, start_ts=start_ts, _stats=stats
+                client=DUMMY_CLIENT,
+                locations=locations,
+                start_ts=start_ts,
+                _stats=stats,
+                location_ids=[2603, 2604],
             )
         )
         assert stats["locations_fetched"] == 1

@@ -31,6 +31,7 @@ def raw_pvacd_manual_readings(context: AssetExecutionContext) -> MaterializeResu
     context.log.info("PVACD Manual dlt load complete: %s", load_info)
     errored: int = stats.get("locations_errored", 0)
     fetched: int = stats.get("locations_fetched", 0)
+    skipped: int = stats.get("locations_skipped", 0)
     failed_ids: list[int] = stats.get("failed_location_ids", [])
     if errored > 0:
         context.log.warning(
@@ -53,6 +54,7 @@ def raw_pvacd_manual_readings(context: AssetExecutionContext) -> MaterializeResu
             "pipeline_name": MetadataValue.text(pipeline.pipeline_name),
             "dataset_name": MetadataValue.text(pipeline.dataset_name),
             "locations_fetched": MetadataValue.int(fetched),
+            "locations_skipped": MetadataValue.int(skipped),
             "locations_no_data": MetadataValue.int(stats.get("locations_no_data", 0)),
             "locations_errored": MetadataValue.int(errored),
             "failed_location_ids": MetadataValue.text(str(failed_ids)),

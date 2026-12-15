@@ -22,6 +22,28 @@ location_ids = [
 api_base_url = "https://metermanager.pvacd.com/api/v1/"
 initial_start_date = "2026-05-01"
 gcp_secret = "pvacd_metermanager"
+# List of monitoring wells with data relvant to meter manager
+# Locations endpoint from source returns a lot or locations that are not relevant, these are the ones we care about
+location_ids = [
+    1524, # Artesia
+    1521, # Bartlett
+    1517, # Berrendo-Smith
+    1522, # Cottonwood
+    1520, # Greenfield
+    2603, # Harrison Monitor Well
+    2600, # Hope Recorder
+    2601, # J. P. White
+    1518, # LFD
+    2598, # Marley/Whitney Far East 3
+    2597, # Marley/Whitney Far West 2
+    1519, # OrchardPark
+    2596, # Outside Recorder 1 KellyKids
+    2602, # Outside Recorder Well 9
+    1515, # PoeCorn
+    2599, # S.P. Johnson 4
+    1516, # TransWestern
+    1523, # Zumwalt
+]
 
 [sources.bernco_hydrovu]
 api_base_url       = "https://www.hydrovu.com/public-api/v1"
