@@ -33,7 +33,6 @@ class BerncoManualAdapter(BaseAdapter):
         yield from self._records
 
     def to_thing(self, record: dict) -> CanonicalThing:
-        print(record)
         source_id = record["location_id"]
         external_key = self.make_location_key(source_id)
         return CanonicalThing(
