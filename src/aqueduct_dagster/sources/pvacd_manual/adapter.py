@@ -17,7 +17,7 @@ from aqueduct_dagster.canonical import (
     CanonicalObservation,
     CanonicalThing,
     OM_Measurement,
-    gwl_datastream_meta,
+    manual_gwl_datastream_meta,
 )
 
 logger = logging.getLogger(__name__)
@@ -82,7 +82,7 @@ class PvacdManualAdapter(BaseAdapter):
     def _build_datastreams(self, thing: CanonicalThing) -> list[CanonicalDatastream]:
         source_id = str(thing.properties["source_id"])
         ds_key = self.make_datastream_key(source_id, "dtw")
-        meta = gwl_datastream_meta(self.agency, thing.name)
+        meta = manual_gwl_datastream_meta(self.agency, thing.name)
         return [
             CanonicalDatastream(
                 external_key=ds_key,
