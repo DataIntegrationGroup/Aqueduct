@@ -60,7 +60,10 @@ class PvacdManualAdapter(BaseAdapter):
                 "agency": self.agency,
                 "source_id": source_id,
                 "source_specific": {
-                    "well_depth": record["well_depth"],
+                    "well_depth": {
+                        "value": record["well_depth"],
+                        "unit": record["unit"],
+                    },
                 },
             },
         )

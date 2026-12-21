@@ -163,6 +163,7 @@ PVACD_MANUAL_RESULTS = {
     "longitude": -104.80441666666667,
     "timestamp": int(datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()),
     "measurement": 621.36,
+    "unit": "ft",
 }
 
 DUMMY_CLIENT = MagicMock(spec=Client)

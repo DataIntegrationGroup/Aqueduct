@@ -10,6 +10,7 @@ _record = {
     "well_depth": 800.0,
     "latitude": 33.92219444444444,
     "longitude": -104.80441666666667,
+    "unit": "ft",
     "readings": [
         {
             "timestamp": int(
@@ -25,7 +26,7 @@ def test_to_thing_produces_correct_key():
     thing = PvacdManualAdapter([_record]).to_thing(_record)
     assert thing.external_key == "pvacd-2603"
     assert thing.location.external_key == "pvacd-2603"
-    assert thing.properties["source_specific"]["well_depth"] == 800.0
+    assert thing.properties["source_specific"]["well_depth"] == {"value": 800, "unit": "ft"}
     assert thing.location.name == "Harrison Monitor Well #10"
     assert thing.location.geometry["coordinates"] == [-104.80441666666667, 33.92219444444444]
 

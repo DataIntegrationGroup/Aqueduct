@@ -47,8 +47,11 @@ def _group_rows_by_location(rows: list[dict]) -> list[dict]:
                 "latitude": row["latitude"],
                 "longitude": row["longitude"],
                 "readings": [],
+                "unit": row["unit"],
             }
-        groups[loc_id]["readings"].append({"timestamp": row["timestamp"], "value": row["value"]})
+        groups[loc_id]["readings"].append(
+            {"timestamp": row["timestamp"], "value": row["measurement"]}
+        )
     return list(groups.values())
 
 
