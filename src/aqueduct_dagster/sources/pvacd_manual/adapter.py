@@ -31,6 +31,7 @@ class PvacdManualAdapter(BaseAdapter):
     def __init__(self, records: list[dict]):
         super().__init__(agency=AGENCY)
         self._records = records
+        self._now = datetime.now(UTC)
 
     def extract(self) -> Iterator[dict]:
         yield from self._records
@@ -73,9 +74,36 @@ class PvacdManualAdapter(BaseAdapter):
         ds_key = self.make_datastream_key(source_id, "dtw")
         observations = []
         for reading in record["readings"]:
+            try:
+                timestamp = datetime.fromtimestamp(reading["timestamp"], tz=UTC)
+            except (ValueError, TypeError, KeyError) as err:
+                logger.warning(
+                    "Location %s, %s: %s in parsing timestamp %s — skipping",
+                    record["location_id"],
+                    record["location_name"],
+                    err,
+                    reading["timestamp"],
+                )
+                continue
+            if timestamp > self._now:
+                logger.warning(
+                    "Location %s, %s: %s timestamp greater than now %s — skipping",
+                    record["location_id"],
+                    record["location_name"],
+                    reading["timestamp"],
+                    self._now,
+                )
+                continue
+            if reading["value"] is None:
+                logger.warning(
+                    "Location %s, %s: measurement value is None — skipping",
+                    record["location_id"],
+                    record["location_name"],
+                )
+                continue
             observations.append(
                 CanonicalObservation(
-                    phenomenon_time=datetime.fromtimestamp(reading["timestamp"], tz=UTC),
+                    phenomenon_time=timestamp,
                     result=reading["value"],
                     datastream_external_key=ds_key,
                 )
