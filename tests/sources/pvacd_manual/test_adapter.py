@@ -11,14 +11,14 @@ _record = {
     "latitude": 33.92219444444444,
     "longitude": -104.80441666666667,
     "unit": "ft",
-    "readings": [
-        {
+    "readings": {
+        f"{2603}_{25391}_{int(datetime.fromisoformat('2025-01-31T17:50:24').replace(tzinfo=UTC).timestamp())}": {
             "timestamp": int(
                 datetime.fromisoformat("2025-01-31T17:50:24").replace(tzinfo=UTC).timestamp()
             ),
             "value": 621.36,
         }
-    ],
+    },
 }
 
 

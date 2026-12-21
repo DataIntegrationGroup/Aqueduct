@@ -74,37 +74,37 @@ class PvacdManualAdapter(BaseAdapter):
         ds_key = self.make_datastream_key(source_id, "dtw")
         observations = []
         for reading in record["readings"]:
+            values = record["readings"][reading]
             try:
-                timestamp = datetime.fromtimestamp(reading["timestamp"], tz=UTC)
+                timestamp = datetime.fromtimestamp(values["timestamp"], tz=UTC)
             except (ValueError, TypeError, KeyError) as err:
                 logger.warning(
-                    "Location %s, %s: %s in parsing timestamp %s — skipping",
-                    record["location_id"],
+                    "Location %s, Reading %s: %s in parsing timestamp %s — skipping",
                     record["location_name"],
+                    record["reading_id"],
                     err,
-                    reading["timestamp"],
+                    values["timestamp"],
                 )
                 continue
             if timestamp > self._now:
                 logger.warning(
-                    "Location %s, %s: %s timestamp greater than now %s — skipping",
-                    record["location_id"],
+                    "Location %s, Reading %s: %s timestamp greater than now — skipping",
                     record["location_name"],
-                    reading["timestamp"],
-                    self._now,
+                    record["reading_id"],
+                    values["timestamp"],
                 )
                 continue
-            if reading["value"] is None:
+            if values["value"] is None:
                 logger.warning(
-                    "Location %s, %s: measurement value is None — skipping",
-                    record["location_id"],
+                    "Location %s, Reading %s: measurement value is None — skipping",
                     record["location_name"],
+                    record["reading_id"],
                 )
                 continue
             observations.append(
                 CanonicalObservation(
                     phenomenon_time=timestamp,
-                    result=reading["value"],
+                    result=values["value"],
                     datastream_external_key=ds_key,
                 )
             )

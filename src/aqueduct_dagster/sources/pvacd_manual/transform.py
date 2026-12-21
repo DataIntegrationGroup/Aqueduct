@@ -46,12 +46,15 @@ def _group_rows_by_location(rows: list[dict]) -> list[dict]:
                 "well_depth": row["well_depth"],
                 "latitude": row["latitude"],
                 "longitude": row["longitude"],
-                "readings": [],
+                "readings": {},
                 "unit": row["unit"],
             }
-        groups[loc_id]["readings"].append(
-            {"timestamp": row["timestamp"], "value": row["measurement"]}
-        )
+        reading_id = row["reading_id"]
+        if reading_id not in groups[loc_id]["readings"]:
+            groups[loc_id]["readings"][reading_id] = {
+                "timestamp": row["timestamp"],
+                "value": row["measurement"],
+            }
     return list(groups.values())
 
 
