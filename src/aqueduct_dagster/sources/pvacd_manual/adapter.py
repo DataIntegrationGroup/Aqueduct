@@ -81,7 +81,7 @@ class PvacdManualAdapter(BaseAdapter):
                 logger.warning(
                     "Location %s, Reading %s: %s in parsing timestamp %s — skipping",
                     record["location_name"],
-                    record["reading_id"],
+                    reading,
                     err,
                     values["timestamp"],
                 )
@@ -90,7 +90,7 @@ class PvacdManualAdapter(BaseAdapter):
                 logger.warning(
                     "Location %s, Reading %s: %s timestamp greater than now — skipping",
                     record["location_name"],
-                    record["reading_id"],
+                    reading,
                     values["timestamp"],
                 )
                 continue
@@ -98,7 +98,7 @@ class PvacdManualAdapter(BaseAdapter):
                 logger.warning(
                     "Location %s, Reading %s: measurement value is None — skipping",
                     record["location_name"],
-                    record["reading_id"],
+                    reading,
                 )
                 continue
             observations.append(
