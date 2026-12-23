@@ -276,6 +276,7 @@ def pvacd_manual_readings(
                     "longitude": location["longitude"],
                     "timestamp": timestamp,
                     "measurement": measurement["value"],
+                    "unit": measurement["unit_name_short"],
                 }
             cursors[str(loc_id)] = max_timestamp
         logger.info(
